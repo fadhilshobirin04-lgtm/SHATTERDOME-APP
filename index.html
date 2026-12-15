@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shatterdome</title>
+<meta name="claude:search" content="Shatterdome versi web: aplikasi rumah pintar dengan intelligent agent rule-based bernama Domi. Pengunjung bisa menggeser sensor suhu dan cahaya, melihat agent menyalakan kipas, AC, dan lampu sendiri, mengontrol gadget virtual, dan mengobrol dengan Domi. Tampilan hitam-putih bergaya kaca dengan orb titik 3D yang berputar, mirip dashboard smart home.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#050505;--ink:#f5f5f5;--mut:#8c8c8c;--faint:#5a5a5a;--line:rgba(255,255,255,.12);--g1:rgba(255,255,255,.09);--g2:rgba(255,255,255,.03);--edge:rgba(255,255,255,.25)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+h1,h2,h3{margin:0;letter-spacing:-.02em;line-height:1.05}
+.glass{position:relative;background:linear-gradient(180deg,var(--g1),var(--g2));border:1px solid var(--line);border-radius:28px;padding:20px;transition:transform .35s cubic-bezier(.2,.9,.3,1.2),box-shadow .4s;transform-style:preserve-3d;overflow:hidden}
+.glass::before{content:"";position:absolute;inset:0 15% auto;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent)}
+.glass .shine{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .4s;background:radial-gradient(420px circle at var(--mx,50%) var(--my,50%),rgba(255,255,255,.12),transparent 60%)}
+.glass:hover .shine{opacity:1}
+.glow{box-shadow:0 0 60px -12px rgba(255,255,255,.28)}
+.inv{background:linear-gradient(180deg,#f5f5f5,#d6d6d6);color:#050505;border-color:transparent}
+.inv .mut{color:rgba(5,5,5,.6)}
+.mut{color:var(--mut)}
+.eb{font-size:12px;font-weight:600;color:var(--faint);letter-spacing:.02em}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-size:12px;font-weight:600;white-space:nowrap}
+.pill.inv{border-color:transparent}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor;position:relative;flex:none}
+.dot::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;animation:ping 1.6s ease-out infinite}
+@keyframes ping{from{transform:scale(1);opacity:.5}to{transform:scale(3.2);opacity:0}}
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:99px;border:0;font-weight:600;cursor:pointer;background:linear-gradient(180deg,#fff,#dadada);color:#050505;position:relative;overflow:hidden;transition:transform .25s cubic-bezier(.2,.9,.3,1.4)}
+.btn:active{transform:scale(.95)}
+.btn.gl{background:linear-gradient(180deg,var(--g1),var(--g2));color:var(--ink);border:1px solid var(--line)}
+.btn::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.7) 50%,transparent 65%);transform:translateX(-120%);animation:sweep 3.5s 1s infinite}
+.btn.gl::after{background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.12) 50%,transparent 65%)}
+@keyframes sweep{60%,100%{transform:translateX(120%)}}
+:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.sw{width:56px;height:32px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.08);position:relative;cursor:pointer;flex:none;transition:background .25s;padding:0}
+.sw i{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:99px;background:var(--mut);transition:left .45s cubic-bezier(.3,1.6,.5,1),width .2s,background .25s}
+.sw:active i{width:30px}
+.sw[aria-checked=true]{background:#f5f5f5;border-color:transparent}
+.sw[aria-checked=true] i{left:27px;background:#050505}
+.sw[aria-checked=true]:active i{left:21px}
+.inv .sw{border-color:rgba(0,0,0,.2);background:rgba(0,0,0,.12)}
+.inv .sw[aria-checked=true]{background:#050505}.inv .sw[aria-checked=true] i{background:#f5f5f5}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);position:relative;height:46px;padding:4px;border-radius:99px;background:rgba(0,0,0,.35);border:1px solid var(--line)}
+.seg b{position:absolute;top:4px;bottom:4px;left:4px;border-radius:99px;background:#f5f5f5;transition:transform .5s cubic-bezier(.3,1.4,.5,1)}
+.seg button{position:relative;z-index:1;border:0;background:none;font-weight:600;font-size:14px;color:var(--mut);cursor:pointer;border-radius:99px;transition:color .25s}
+.seg button[aria-pressed=true]{color:#050505}
+input[type=range]{width:100%;accent-color:#f5f5f5;height:32px;cursor:pointer}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:14px;font-weight:500;cursor:pointer;white-space:nowrap;transition:background .2s,color .2s,transform .2s}
+.chip:active{transform:scale(.93)}
+.chip[aria-pressed=true]{background:#f5f5f5;color:#050505;border-color:transparent}
+.reveal{animation:rise .7s cubic-bezier(.2,.9,.3,1) both;animation-delay:calc(var(--i,0)*60ms)}
+@keyframes rise{from{opacity:0;transform:translateY(28px) scale(.97)}}
+.shim{background:linear-gradient(90deg,var(--mut) 30%,#fff 50%,var(--mut) 70%) 0 0/300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:shim 2.2s linear infinite}
+@keyframes shim{from{background-position:100% 0}to{background-position:-200% 0}}
+.spin{width:16px;height:16px;flex:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#bg{position:fixed;inset:0;z-index:-1;background:
+ radial-gradient(60vmax 60vmax at var(--a1,20%) 8%,rgba(255,255,255,.08),transparent 60%),
+ radial-gradient(50vmax 50vmax at 88% var(--a2,50%),rgba(255,255,255,.05),transparent 60%),
+ radial-gradient(55vmax 55vmax at 30% 96%,rgba(255,255,255,.045),transparent 60%),#050505;animation:drift 22s ease-in-out infinite alternate}
+#bg::after{content:"";position:absolute;inset:0;background:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1.2px) 0 0/22px 22px}
+@property --a1{syntax:"<percentage>";inherits:false;initial-value:20%}
+@property --a2{syntax:"<percentage>";inherits:false;initial-value:50%}
+@keyframes drift{to{--a1:45%;--a2:30%}}
+header{position:sticky;top:0;z-index:20;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);background:rgba(5,5,5,.6);border-bottom:1px solid var(--line)}
+.bar{max-width:1240px;margin:auto;display:flex;align-items:center;gap:16px;padding:12px 20px}
+.logo{font-family:Audiowide,Inter,sans-serif;font-size:20px;letter-spacing:.06em;display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit}
+.logo canvas{width:34px;height:34px}
+nav#tabs{margin-left:auto;display:flex;gap:4px;padding:4px;border-radius:99px;background:rgba(255,255,255,.05);border:1px solid var(--line);position:relative}
+nav#tabs a{position:relative;z-index:1;display:flex;align-items:center;gap:7px;padding:9px 16px;border-radius:99px;color:var(--mut);text-decoration:none;font-size:14px;font-weight:600;transition:color .25s}
+nav#tabs a[aria-current=page]{color:#050505}
+nav#tabs i{position:absolute;top:4px;bottom:4px;border-radius:99px;background:#f5f5f5;transition:left .5s cubic-bezier(.3,1.4,.5,1),width .5s cubic-bezier(.3,1.4,.5,1)}
+nav svg{width:18px;height:18px}
+.dl{min-height:42px;padding:0 18px;font-size:14px}
+main{max-width:1240px;margin:auto;padding:24px 20px 120px}
+section.view{display:none}section.view.on{display:block}
+.head{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.head h1{font-size:clamp(32px,4.4vw,52px);font-weight:800}
+.head .r{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+@media(max-width:820px){
+ header{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(5,5,5,.94)}
+ .dl span{display:none}.dl{padding:0 14px}
+ nav#tabs{position:fixed;left:14px;right:14px;bottom:12px;margin:0;z-index:30;height:62px;background:rgba(18,18,19,.92);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);border-color:rgba(255,255,255,.2)}
+ nav#tabs a{flex:1;flex-direction:column;justify-content:center;gap:2px;padding:0;font-size:10.5px}
+}
+</style>
+<div id="bg"></div>
+<header>
+ <div class="bar">
+  <a class="logo" href="#home" aria-label="Shatterdome beranda"><canvas id="mini" width="68" height="68"></canvas>SHATTERDOME</a>
+  <nav id="tabs" aria-label="Menu utama">
+   <i></i>
+   <a href="#home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3 3 10v10a1 1 0 0 0 1 1h5v-6h6v6h5a1 1 0 0 0 1-1V10z"/></svg>Home</a>
+   <a href="#gadget"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-6v2h3v2H8v-2h3v-2H5a2 2 0 0 1-2-2z"/></svg>Gadget</a>
+   <a href="#domi"><svg viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 2.2 5.8L20 10l-5.8 2.2L12 18l-2.2-5.8L4 10l5.8-2.2zm7 12 1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1z"/></svg><span id="navName">Domi</span></a>
+   <a href="#setelan"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M4 7h10v2H4zm12-2h4v6h-4zM4 15h4v2H4zm6-2h4v6h-4zm6 2h4v2h-4z"/></svg>Setelan</a>
+   <a href="#tentang"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20m1 15h-2v-6h2zm0-8h-2V7h2z"/></svg>Tentang</a>
+  </nav>
+  <a class="btn dl" href="#tentang" id="dlBtn"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M11 3h2v10l3.5-3.5 1.4 1.4L12 16.8l-5.9-5.9 1.4-1.4L11 13zM5 19h14v2H5z"/></svg><span>Download APK</span></a>
+ </div>
+</header>
+
+<main>
+<!-- ═════════════════ HOME ═════════════════ -->
+<style>
+.home{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:16px}
+.hero{padding:0;min-height:min(62vh,560px);display:grid}
+.hero canvas{width:100%;height:100%;grid-area:1/1;display:block}
+.hero .top{grid-area:1/1;align-self:start;display:flex;gap:8px;flex-wrap:wrap;padding:18px;z-index:1}
+.hero .bot{grid-area:1/1;align-self:end;justify-self:center;margin-bottom:22px;z-index:1}
+.status{display:inline-flex;align-items:center;gap:10px;padding:9px 18px 9px 12px;border-radius:99px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:14px;font-weight:500}
+.side{display:flex;flex-direction:column;gap:16px}.side .last{flex:1}
+.mets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.met .v{font-size:clamp(38px,4vw,52px);font-weight:800;letter-spacing:-.04em;line-height:1;margin-top:10px;font-variant-numeric:tabular-nums}
+.met .v small{font-size:14px;font-weight:500;letter-spacing:0;opacity:.6;margin-left:4px}
+.met svg{width:100%;height:38px;margin:8px 0 4px;display:block}
+.quick{grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.row{display:flex;align-items:center;gap:14px}
+.ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;flex:none;background:rgba(255,255,255,.06);border:1px solid var(--line);transition:background .3s,color .3s}
+.ic svg{width:24px;height:24px}
+.ic.on{background:#f5f5f5;color:#050505;border-color:transparent}
+.ic.on.fan svg,.ic.on.ac svg{animation:rot 1s linear infinite}.ic.on.ac svg{animation-duration:6s}
+.ic.on.lamp svg,.ic.on.plug svg{animation:pulse 1.4s ease-in-out infinite alternate}
+@keyframes rot{to{transform:rotate(360deg)}}@keyframes pulse{from{transform:scale(.9)}to{transform:scale(1.07)}}
+.alert{display:none}.alert.on{display:flex}
+.last{grid-column:1/-1}
+.sect{display:flex;align-items:center;gap:12px;margin:12px 0 4px;grid-column:1/-1}
+.sect span{font-size:13px;font-weight:600;color:var(--mut)}
+.sect hr{flex:1;border:0;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+@media(max-width:900px){.home{grid-template-columns:minmax(0,1fr)}.hero{min-height:380px}}
+@media(max-width:420px){.mets{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-home">
+ <div class="head reveal"><div><div class="eb">Agent rumahmu</div><h1 id="hello">Halo, aku Domi</h1></div>
+  <div class="r"><span class="pill" id="modePill"><span class="dot"></span>Simulasi</span><span class="pill" id="cyclePill">Siklus #0</span></div></div>
+ <div class="home">
+  <div class="glass glow hero reveal" style="--i:1"><canvas id="orb"></canvas>
+   <div class="top"><span class="pill">Reflex agent</span><span class="pill">Sense · Think · Act</span></div>
+   <div class="bot"><span class="status"><svg class="spin" id="spinA" viewBox="0 0 16 16"></svg><span class="shim" id="statusTxt">Domi memantau rumah…</span></span></div>
+  </div>
+  <div class="side">
+   <div class="glass inv alert reveal" id="alert" style="gap:12px;align-items:center"><svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor" style="flex:none"><path d="M1 21h22L12 2zm12-3h-2v-2h2zm0-4h-2v-4h2z"/></svg><div><b>Data sensor bermasalah</b><div class="mut" style="font-size:13px">Domi menunda keputusan yang butuh data itu sampai sensor normal lagi.</div></div></div>
+   <div class="mets">
+    <div class="glass met reveal" id="mT" style="--i:2"><div class="eb">Suhu</div><div class="v"><span id="tV">--</span><small>°C</small></div><svg id="tS" preserveAspectRatio="none"></svg><div class="mut" style="font-size:13px" id="tN">—</div></div>
+    <div class="glass met reveal" id="mL" style="--i:3"><div class="eb">Cahaya</div><div class="v"><span id="lV">--</span><small>lux</small></div><svg id="lS" preserveAspectRatio="none"></svg><div class="mut" style="font-size:13px" id="lN">—</div></div>
+   </div>
+   <div class="glass reveal" style="--i:4"><div class="row"><div style="flex:1"><div class="eb">Kehadiran</div><div style="font-size:21px;font-weight:700;margin-top:4px" id="pV">—</div></div><span class="pill" id="pP"></span></div></div>
+   <div class="glass reveal last" style="--i:5"><div class="row" style="gap:8px"><svg class="spin" id="spinB" viewBox="0 0 16 16"></svg><span class="eb" style="color:var(--mut)" id="lastLbl">Barusan dari Domi</span></div><div style="margin-top:10px;font-size:16px" id="lastTxt">Belum ada aktivitas.</div></div>
+  </div>
+  <div class="sect"><span>Kontrol cepat</span><hr></div>
+  <div class="quick" id="quick"></div>
+ </div>
+</section>
+
+<!-- ═════════════════ GADGET ═════════════════ -->
+<style>
+.devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.dev h3{font-size:18px;font-weight:700}
+.dev .sub{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px}
+.x{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.06);display:grid;place-items:center;cursor:pointer;flex:none;transition:transform .2s}
+.x:active{transform:scale(.88)}.x svg{width:19px;height:19px}
+.dev .ctl{margin-top:16px;display:grid;gap:12px}
+.add{border-style:dashed;display:grid;place-items:center;text-align:center;min-height:200px;cursor:pointer}
+dialog{border:1px solid var(--edge);border-radius:28px;background:#0e0e0f;color:var(--ink);padding:0;max-width:min(720px,94vw);width:100%}
+dialog::backdrop{background:rgba(0,0,0,.7);backdrop-filter:blur(6px)}
+#cam{width:100%;aspect-ratio:16/9;display:block;border-radius:28px 28px 0 0}
+</style>
+<section class="view" id="v-gadget">
+ <div class="head reveal"><div><div class="eb">Kontrol perangkat</div><h1>Gadget</h1></div>
+  <div class="r"><span class="pill" id="devCount"></span><span class="pill" id="onCount"></span></div></div>
+ <p class="mut reveal" style="margin:-8px 0 18px;font-size:14px">Paket perangkat virtual untuk demo. Di aplikasi Android, perangkat asli (ESP32, TV, Chromecast, Spotify) ditemukan lewat pemindaian Wi-Fi.</p>
+ <div class="devs" id="devs"></div>
+ <dialog id="camDlg"><canvas id="cam" width="960" height="540"></canvas><div style="padding:18px 20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><div style="flex:1"><b id="camName">CCTV</b><div class="mut" style="font-size:13px">Tayangan demo, tanpa kamera.</div></div><button class="btn gl" id="camClose">Tutup</button></div></dialog>
+ <dialog id="addDlg"><form method="dialog" id="addForm" style="padding:22px;display:grid;gap:14px">
+  <h3 style="font-size:22px">Tambah perangkat virtual</h3>
+  <label class="eb">Nama<input id="addName" required maxlength="24" style="display:block;width:100%;margin-top:6px;min-height:48px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:16px"></label>
+  <div class="eb">Jenis</div><div style="display:flex;gap:8px;flex-wrap:wrap" id="addTypes"></div>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button type="button" class="btn gl" id="addCancel">Batal</button><button class="btn" value="ok">Tambah</button></div>
+ </form></dialog>
+</section>
+
+<!-- ═════════════════ DOMI ═════════════════ -->
+<style>
+.domi{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:16px;align-items:start}
+.sim .lbl{display:flex;justify-content:space-between;align-items:baseline;margin-top:12px}
+.sim .lbl b{font-variant-numeric:tabular-nums;font-size:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}
+.srow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:54px;border-top:1px solid var(--line)}
+.chat{display:flex;flex-direction:column;height:min(78vh,720px);padding:0}
+.chat .msgs{flex:1;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:10px;scroll-behavior:smooth}
+.b{max-width:85%;padding:11px 15px;border-radius:22px;font-size:15px;line-height:1.45;animation:rise .45s cubic-bezier(.2,.9,.3,1) both;white-space:pre-line}
+.b.u{align-self:flex-end;background:linear-gradient(180deg,#f5f5f5,#d9d9d9);color:#050505;border-bottom-right-radius:6px}
+.b.m{align-self:flex-start;background:linear-gradient(180deg,var(--g1),var(--g2));border:1px solid var(--line);border-bottom-left-radius:6px}
+.b.log{align-self:flex-start;max-width:92%;font-size:14px}
+.b.log.alert2{background:linear-gradient(180deg,#f5f5f5,#d6d6d6);color:#050505;border-color:transparent}
+.b small{display:block;margin-top:4px;font-size:11px;font-weight:600;opacity:.55}
+.chat form{display:flex;gap:10px;padding:12px;border-top:1px solid var(--line)}
+.chat input{flex:1;min-height:48px;padding:0 18px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:16px;outline:none}
+.chat input:focus{border-color:#f5f5f5}
+.sug{display:flex;gap:8px;overflow-x:auto;padding:10px 12px 0;scrollbar-width:none}
+.sug .chip{min-height:36px;font-size:13px}
+.ctabs{padding:12px 12px 0}
+@media(max-width:900px){.domi{grid-template-columns:minmax(0,1fr)}.chat{height:70vh}}
+</style>
+<section class="view" id="v-domi">
+ <div class="head reveal"><div><div class="eb">Simulator & riwayat</div><h1 id="domiTitle">Ngobrol sama Domi</h1></div><canvas id="orb2" width="160" height="160" style="width:80px;height:80px;margin-left:auto"></canvas></div>
+ <div class="domi">
+  <div style="display:grid;gap:16px">
+   <div class="glass sim reveal" style="--i:1">
+    <div class="eb" style="margin-bottom:10px">Skenario cepat</div>
+    <div class="chips" id="scen"></div>
+    <div class="lbl"><span class="eb" style="color:var(--mut)">Suhu</span><b id="sTv">26°C</b></div>
+    <input type="range" id="sT" min="15" max="45" step="0.5" aria-label="Suhu simulasi">
+    <div class="lbl"><span class="eb" style="color:var(--mut)">Cahaya</span><b id="sLv">450 lux</b></div>
+    <input type="range" id="sL" min="0" max="1000" step="10" aria-label="Cahaya simulasi">
+    <div style="margin-top:10px" id="simSw"></div>
+   </div>
+   <div class="glass reveal" style="--i:2">
+    <div class="eb" style="margin-bottom:10px">Cara Domi berpikir</div>
+    <div id="flow" style="display:grid;gap:10px"></div>
+   </div>
+  </div>
+  <div class="glass chat reveal" style="--i:3">
+   <div class="ctabs"><div class="seg" id="chatSeg"><b></b><button aria-pressed="true">Chat</button><button aria-pressed="false">Riwayat keputusan</button></div></div>
+   <div class="msgs" id="msgs" aria-live="polite"></div>
+   <div class="sug" id="sug"></div>
+   <form id="chatForm"><input id="chatIn" placeholder="Ketik pesan ke Domi…" autocomplete="off" aria-label="Pesan ke Domi"><button class="btn" aria-label="Kirim" style="width:48px;padding:0"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M3 20.5 21 12 3 3.5 3 10l12 2-12 2z"/></svg></button></form>
+  </div>
+ </div>
+</section>
+
+<!-- ═════════════════ SETELAN ═════════════════ -->
+<style>
+.set{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px;align-items:start}
+.set input[type=text]{width:100%;min-height:50px;padding:0 16px;border-radius:16px;border:1px solid var(--line);background:rgba(255,255,255,.04);font-size:16px;margin:10px 0 12px;outline:none}
+.set input[type=text]:focus{border-color:#f5f5f5}
+.rule{display:flex;justify-content:space-between;margin-top:14px;font-size:14px}.rule b{font-variant-numeric:tabular-nums}
+</style>
+<section class="view" id="v-setelan">
+ <div class="head reveal"><div><div class="eb">Atur agent</div><h1>Setelan</h1></div></div>
+ <div class="set">
+  <div class="glass reveal" style="--i:1"><div class="eb">Nama agent</div><input type="text" id="nameIn" maxlength="16"><button class="btn" id="nameSave" style="width:100%">Simpan nama</button></div>
+  <div class="glass reveal" style="--i:2"><div class="eb">Aturan & ambang · RB-03 RB-04 RB-08</div>
+   <div class="rule"><span class="mut">Kipas nyala di atas</span><b id="cTv"></b></div><input type="range" id="cT" min="24" max="38" step="1" aria-label="Ambang suhu">
+   <div class="rule"><span class="mut">Lampu nyala di bawah</span><b id="cLv"></b></div><input type="range" id="cL" min="50" max="800" step="10" aria-label="Ambang cahaya">
+   <div class="rule"><span class="mut">Interval siklus</span><b id="cIv"></b></div><input type="range" id="cI" min="2" max="30" step="1" aria-label="Interval siklus">
+  </div>
+  <div class="glass reveal" style="--i:3;display:grid;gap:10px"><div class="eb">Data</div>
+   <button class="btn gl" id="clrLog">Hapus riwayat</button><button class="btn gl" id="resetAll">Reset semua data</button>
+   <p class="mut" style="margin:0;font-size:13px">Data demo tersimpan di browser ini saja.</p></div>
+ </div>
+</section>
+
+<!-- ═════════════════ TENTANG ═════════════════ -->
+<style>
+.about{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.about>*{grid-column:span 6}.about .w{grid-column:1/-1}
+.peas{display:grid;gap:0}
+.peas div{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line)}
+.peas b{font-weight:700}
+.sta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.sta div{padding:16px;border-radius:20px;background:rgba(255,255,255,.05);border:1px solid var(--line)}
+.sta b{font-size:20px;display:block;margin-bottom:4px}
+.qr{display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+#qr{width:180px;height:180px;padding:12px;border-radius:22px;background:#fff;flex:none;display:grid;place-items:center}
+#qr img,#qr canvas{width:156px!important;height:156px!important;image-rendering:pixelated}
+.tech{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+@media(max-width:900px){.about>*{grid-column:1/-1}.sta{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-tentang">
+ <div class="head reveal"><div><div class="eb">Prototyping Day 2026 · Universitas Bhayangkara Jakarta Raya</div><h1>Smart Living, Smarter Decisions.</h1></div></div>
+ <div class="about">
+  <div class="glass glow w reveal" style="--i:1"><div class="qr"><div id="qr"><img src="data:image/png;base64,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" alt="QR code untuk download APK Shatterdome"></div>
+   <div style="flex:1;min-width:240px"><div class="eb">Bawa pulang aplikasinya</div><h2 style="font-size:clamp(26px,3vw,36px);margin:8px 0 10px">Shatterdome untuk Android</h2>
+   <p class="mut" style="margin:0 0 16px">Scan, download, lalu install. Aplikasinya bisa memindai Wi-Fi, mengontrol node ESP32, remote Android TV, Google Cast, Spotify Connect, dan chat AI dengan Domi. Butuh Android 10 ke atas.</p>
+   <div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn" href="https://github.com/fadhilshobirin04-lgtm/SHATTERDOME-APP/releases/latest/download/Shatterdome-1.3.apk">Download APK</a><a class="btn gl" href="https://github.com/fadhilshobirin04-lgtm/SHATTERDOME-APP">Lihat di GitHub</a></div></div></div></div>
+  <div class="glass reveal" style="--i:2"><div class="eb">Masalah yang diselesaikan</div><p style="font-size:19px;font-weight:600;line-height:1.4;margin:10px 0 0">Pengelolaan perangkat rumah secara manual kurang praktis dan belum mampu menyesuaikan tindakan dengan kondisi lingkungan serta keberadaan penghuni.</p></div>
+  <div class="glass reveal" style="--i:3"><div class="eb" style="margin-bottom:6px">Tabel PEAS</div><div class="peas">
+   <div><b>Performance</b><span class="mut">Kenyamanan, ketepatan keputusan, efisiensi energi</span></div>
+   <div><b>Environment</b><span class="mut">Rumah, ruangan, penghuni, perangkat elektronik</span></div>
+   <div><b>Actuators</b><span class="mut">Relay lampu, kipas, AC, smart plug</span></div>
+   <div><b>Sensors</b><span class="mut">PIR, DHT22, sensor cahaya</span></div></div></div>
+  <div class="glass w reveal" style="--i:4"><div class="eb" style="margin-bottom:12px">Cara kerja intelligent agent</div><div class="sta">
+   <div><b>Sense</b><span class="mut">Membaca data sensor dan kondisi ruangan.</span></div>
+   <div><b>Think</b><span class="mut">Menganalisis kondisi dan menentukan keputusan dengan aturan RB-01 s.d. RB-08.</span></div>
+   <div><b>Act</b><span class="mut">Menjalankan perintah pada perangkat rumah.</span></div></div></div>
+  <div class="glass reveal" style="--i:5"><div class="eb">Identitas</div>
+   <p style="margin:10px 0 0">Zona agen: <b>Reflex Agent</b><br>Kelompok: <b>SHATTERDOME</b></p>
+   <p style="margin:10px 0 0">Muhammad Fadil Shobirin (202410715167)<br>Nesya Olivia Putri (202410715178)</p>
+   <p class="mut" style="margin:10px 0 0">Dosen pengampu: Dr. Herlawati, S.Si., M.M., M.Kom<br>Program Studi Informatika, Fakultas Ilmu Komputer</p></div>
+  <div class="glass reveal" style="--i:6"><div class="eb">Teknologi</div><div class="tech">
+   <span class="pill">Android Studio</span><span class="pill">Kotlin</span><span class="pill">Jetpack Compose</span><span class="pill">ESP32</span><span class="pill">Google Gemini</span><span class="pill">Google Cast v2</span><span class="pill">Android TV Remote v2</span><span class="pill">Spotify Web API</span><span class="pill">mDNS · SSDP</span><span class="pill">HTML · CSS · JS</span></div>
+   <p class="mut" style="margin:14px 0 0;font-size:14px">Versi web ini menjalankan otak agent yang sama dengan aplikasi Android, dengan sensor dan perangkat virtual.</p></div>
+ </div>
+</section>
+</main>
+
+<div id="toast" role="status" style="position:fixed;left:50%;bottom:96px;transform:translate(-50%,30px);opacity:0;transition:.4s cubic-bezier(.2,.9,.3,1.2);background:#f5f5f5;color:#050505;padding:10px 18px;border-radius:99px;font-weight:600;font-size:14px;z-index:50;pointer-events:none;max-width:90vw;text-align:center"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=x=>x.toFixed(1).replace('.',',');
+
+/* ───────── ikon ───────── */
+const IC={
+ lamp:'<path d="M9 21h6v-1H9zm3-19a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2"/>',
+ fan:'<path d="M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2m.5-9C17 2 17.1 5.5 14.6 6.8c-1 .5-1.5 1.5-1.6 2.6l.4.2c.3-.6.8-1.1 1.5-1.4C19.7 6 22 9 22 11.5 22 16 18.5 16.1 17.2 13.6c-.5-1-1.5-1.5-2.6-1.6l-.2.4c.6.3 1.1.8 1.4 1.5C18 19.7 15 22 12.5 22 8 22 7.9 18.5 10.4 17.2c1-.5 1.5-1.5 1.6-2.6l-.4-.2c-.3.6-.8 1.1-1.5 1.4C5.3 18 2 15 2 12.5 2 8 5.5 7.9 6.8 10.4c.5 1 1.5 1.5 2.6 1.6l.2-.4c-.6-.3-1.1-.8-1.4-1.5C6 5.3 9 2 12.5 2"/>',
+ ac:'<path d="M22 11h-4.2l3.2-3.2-1.4-1.4L15 11h-2V9l4.6-4.6-1.4-1.4L13 6.2V2h-2v4.2L7.8 3 6.4 4.4 11 9v2H9L4.4 6.4 3 7.8 6.2 11H2v2h4.2L3 16.2l1.4 1.4L9 13h2v2l-4.6 4.6L7.8 21l3.2-3.2V22h2v-4.2l3.2 3.2 1.4-1.4L13 15v-2h2l4.6 4.6 1.4-1.4-3.2-3.2H22z"/>',
+ plug:'<path d="M16 7V3h-2v4h-4V3H8v4H7v6l3.5 3.5V21h3v-4.5L17 13V7z"/>',
+ cctv:'<path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11z"/>',
+ sensor:'<path d="M7.8 16.2A6 6 0 0 1 6 12c0-1.7.7-3.2 1.8-4.2l1.4 1.4A4 4 0 0 0 8 12c0 1.1.4 2.1 1.2 2.8zm8.4 0-1.4-1.4A4 4 0 0 0 16 12c0-1.1-.4-2.1-1.2-2.8l1.4-1.4A6 6 0 0 1 18 12c0 1.7-.7 3.2-1.8 4.2M12 10a2 2 0 1 1 0 4 2 2 0 0 1 0-4m7.1 9.1-1.4-1.4A8 8 0 0 0 20 12a8 8 0 0 0-2.3-5.7l1.4-1.4A10 10 0 0 1 22 12a10 10 0 0 1-2.9 7.1M4.9 19.1A10 10 0 0 1 2 12c0-2.8 1.1-5.3 2.9-7.1l1.4 1.4A8 8 0 0 0 4 12c0 2.2.9 4.2 2.3 5.7z"/>'
+};
+const TYPES={lamp:'Lampu',fan:'Kipas',ac:'AC',plug:'Smart Plug',cctv:'CCTV',sensor:'Sensor'};
+const ACT=t=>['lamp','fan','ac','plug'].includes(t);
+const svg=(t,s=24)=>`<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="currentColor">${IC[t]}</svg>`;
+
+/* ───────── state ───────── */
+const DEF=()=>({name:'Domi',cfg:{t:30,h:1,l:200,i:5},sim:{t:26,l:450,p:true,tf:false,lf:false},cycle:0,log:[],chat:[],
+ devs:[{id:'d1',name:'Lampu Ruang Tamu',type:'lamp',room:'Ruang Tamu',on:false,auto:true},{id:'d2',name:'Kipas Kamar',type:'fan',room:'Kamar',on:false,auto:true},
+  {id:'d3',name:'AC Ruang Keluarga',type:'ac',room:'Ruang Keluarga',on:false,auto:true},{id:'d4',name:'Smart Plug TV',type:'plug',room:'Ruang Keluarga',on:true,auto:false},
+  {id:'d5',name:'CCTV Teras',type:'cctv',room:'Teras',on:true,auto:false},{id:'d6',name:'Sensor Ruang Tamu',type:'sensor',room:'Ruang Tamu',on:true,auto:false}]});
+let S; try{S=JSON.parse(localStorage.getItem('shatterdome-web'))}catch(e){} if(!S||!S.devs)S=DEF();
+const save=()=>{try{localStorage.setItem('shatterdome-web',JSON.stringify(S))}catch(e){}};
+let P={t:null,l:null,p:null}, hist={t:[],l:[]}, safe=false, lastSafeKey='', lastActAt=0;
+
+/* ───────── otak agent (sama dengan Brain.kt) ───────── */
+function decide(p){
+ const c=S.cfg, logs=[], acts=[];
+ const t=p.t!=null&&p.t>=0&&p.t<=60?p.t:null, l=p.l!=null&&p.l>=0&&p.l<=100000?p.l:null, pr=p.p;
+ let sf=false;
+ if(t==null){sf=true;logs.push(['RB-02','Data suhu tidak valid atau hilang. Keputusan kipas dan AC ditunda.'])}
+ if(l==null){sf=true;logs.push(['RB-02','Data cahaya tidak valid atau hilang. Keputusan lampu ditunda.'])}
+ if(pr==null){sf=true;logs.push(['RB-02','Data kehadiran tidak tersedia. Lampu dan AC ditahan.'])}
+ for(const d of S.devs){ if(!d.auto)continue;
+  if(d.type==='fan'&&t!=null){
+   if(t>=c.t&&!d.on)acts.push([d,true,'RB-04',`Suhu ${f1(t)}° di atas batas ${c.t}°. ${d.name} dinyalakan.`]);
+   else if(t<=c.t-c.h&&d.on)acts.push([d,false,'RB-04',`Suhu ${f1(t)}° sudah normal. ${d.name} dimatikan.`]);
+  }
+  if(d.type==='ac'&&t!=null&&pr!=null){
+   const hi=c.t+2, want=!pr?false:t>=hi?true:t<=hi-c.h?false:d.on;
+   if(want!==d.on)acts.push([d,want,'RB-04',want?`Gerah banget (${f1(t)}°) dan ada orang. ${d.name} dinyalakan.`:!pr?`Tidak ada orang. ${d.name} dimatikan.`:`Suhu turun ke ${f1(t)}°. ${d.name} dimatikan.`]);
+  }
+  if(d.type==='lamp'&&l!=null&&pr!=null){
+   const want=!pr?false:l<c.l?true:l>=c.l*1.5?false:d.on;
+   if(want!==d.on)acts.push([d,want,'RB-03',want?`Gelap (${Math.round(l)} lux) dan ada orang. ${d.name} dinyalakan.`:!pr?`Tidak ada orang. ${d.name} dimatikan.`:`Sudah terang (${Math.round(l)} lux). ${d.name} dimatikan.`]);
+  }
+ }
+ return {acts,logs,sf};
+}
+function addLog(rule,text,lv){S.log.unshift({t:Date.now(),rule,text,lv});S.log.length=Math.min(S.log.length,80)}
+function cycle(){
+ const s=S.sim, n=()=>(Math.random()-.5);
+ P={t:s.tf?null:+(s.t+n()*.3).toFixed(2),l:s.lf?null:Math.max(0,Math.round(s.l+n()*12)),p:s.p};
+ S.cycle++;
+ const r=decide(P);
+ safe=r.sf;
+ const key=r.logs.map(x=>x[1]).join('|');
+ if(key!==lastSafeKey){r.logs.forEach(x=>addLog(x[0],x[1],2));if(!key&&lastSafeKey)addLog('RB-07','Semua sensor normal lagi. Domi kembali mengambil keputusan.',1);lastSafeKey=key}
+ r.acts.forEach(([d,on,rule,text])=>{d.on=on;addLog(rule,text,1);lastActAt=Date.now()});
+ if(P.t!=null){hist.t.push(P.t);if(hist.t.length>24)hist.t.shift()}
+ if(P.l!=null){hist.l.push(P.l);if(hist.l.length>24)hist.l.shift()}
+ save(); render();
+}
+
+/* ───────── orb titik 3D ───────── */
+function orb(cv,{pts=200,mini=false}={}){
+ const ctx=cv.getContext('2d'), G=Math.PI*(3-Math.sqrt(5)), P3=[];
+ for(let i=0;i<pts;i++){const y=1-i/(pts-1)*2,r=Math.sqrt(1-y*y),th=G*i;P3.push([Math.cos(th)*r,y,Math.sin(th)*r])}
+ let rot=0,last=performance.now();
+ const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ function frame(now){
+  const dt=Math.min(64,now-last);last=now;
+  const mode=safe?2:(Date.now()-lastActAt<4000?1:0);
+  rot+=dt/1000*(mode===2?2.4:mode===1?1.05:.45)*(still?0:1);
+  if(!mini&&(cv.width!==cv.clientWidth*devicePixelRatio||cv.height!==cv.clientHeight*devicePixelRatio)){cv.width=cv.clientWidth*devicePixelRatio;cv.height=cv.clientHeight*devicePixelRatio}
+  const W=cv.width,H=cv.height,cx=W/2,cy=H/2-(mini?0:H*.04);
+  ctx.clearRect(0,0,W,H);
+  const breath=1+Math.sin(now/(mode===2?260:1200))*.035;
+  const R=Math.min(W,H)*(mini?.42:.33)*breath;
+  const g=ctx.createRadialGradient(cx,cy,0,cx,cy,R*1.6);g.addColorStop(0,'rgba(255,255,255,.11)');g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(cx,cy,R*1.6,0,7);ctx.fill();
+  const cr=Math.cos(rot),sr=Math.sin(rot),tilt=.45+Math.sin(now/3500)*.1,ct=Math.cos(tilt),st=Math.sin(tilt),dr=Math.max(1.1,Math.min(W,H)/(mini?40:120));
+  for(const [x0,y0,z0] of P3){
+   const x1=x0*cr+z0*sr,z1=-x0*sr+z0*cr,y2=y0*ct-z1*st,z2=y0*st+z1*ct,d=(z2+1)/2;
+   ctx.fillStyle=`rgba(255,255,255,${.1+.85*d*d})`;ctx.beginPath();ctx.arc(cx+x1*R,cy+y2*R,dr*(.55+.75*d),0,7);ctx.fill();
+  }
+  requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+}
+let spinN=0;const spinSVG=()=>Array.from({length:10},(_,i)=>{const a=i/10*6.283-1.57,d=((i-spinN+10)%10)/10;return `<circle cx="${8+Math.cos(a)*6}" cy="${8+Math.sin(a)*6}" r="${.8+.7*(1-d)}" fill="currentColor" opacity="${.15+.85*(1-d)}"/>`}).join('');
+function spinner(el){el.innerHTML=spinSVG()}
+setInterval(()=>{spinN=(spinN+1)%10;const h=spinSVG();document.querySelectorAll('svg.spin').forEach(e=>e.innerHTML=h)},110);
+
+/* ───────── sparkline ───────── */
+function spark(el,v){
+ const w=el.clientWidth||200,h=38;el.setAttribute('viewBox',`0 0 ${w} ${h}`);
+ if(v.length<2){el.innerHTML=`<line x1="0" y1="${h/2}" x2="${w}" y2="${h/2}" stroke="currentColor" opacity=".2"/>`;return}
+ const lo=Math.min(...v),hi=Math.max(...v),sp=hi-lo>.01?hi-lo:1,pt=v.map((y,i)=>[i*w/(v.length-1),h-((y-lo)/sp)*h*.8-h*.1]);
+ const d='M'+pt.map(p=>p.map(n=>n.toFixed(1)).join(' ')).join('L'),e=pt[pt.length-1];
+ el.innerHTML=`<path d="${d}L${w} ${h}L0 ${h}Z" fill="currentColor" opacity=".12"/><path d="${d}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="${e[0]}" cy="${e[1]}" r="3.5" fill="currentColor"/>`;
+}
+
+/* ───────── render ───────── */
+const sw=(on,attr)=>`<button class="sw" role="switch" aria-checked="${on}" ${attr}><i></i></button>`;
+function render(){
+ const nm=S.name;
+ $('#hello').textContent=`Halo, aku ${nm}`;$('#navName').textContent=nm.slice(0,8);$('#domiTitle').textContent=`Ngobrol sama ${nm}`;$('#lastLbl').textContent=`Barusan dari ${nm}`;
+ $('#cyclePill').textContent=`Siklus #${S.cycle}`;
+ const mode=safe?2:(Date.now()-lastActAt<4000?1:0);
+ $('#statusTxt').textContent=[`${nm} memantau rumah…`,`${nm} lagi mikir…`,`${nm} mode aman…`][mode];
+ $('#alert').classList.toggle('on',safe);
+ const t=P.t,l=P.l,hot=t!=null&&t>=S.cfg.t;
+ $('#tV').textContent=t==null?'--':f1(t);$('#lV').textContent=l==null?'--':Math.round(l);
+ $('#tN').textContent=t==null?'Data tidak ada':hot?`Di atas ${S.cfg.t}°`:'Normal';
+ $('#lN').textContent=l==null?'Data tidak ada':l<S.cfg.l?'Gelap':'Terang';
+ $('#mT').classList.toggle('inv',hot);$('#mT').classList.toggle('glow',hot);
+ spark($('#tS'),hist.t);spark($('#lS'),hist.l);
+ $('#pV').textContent=P.p==null?'Tidak diketahui':P.p?'Ada orang di rumah':'Rumah kosong';
+ $('#pP').innerHTML=P.p?'<span class="dot"></span>Terdeteksi':'Sepi';
+ const lg=S.log[0];$('#lastTxt').textContent=lg?lg.text:'Belum ada aktivitas.';
+ // kontrol cepat
+ $('#quick').innerHTML=S.devs.filter(d=>ACT(d.type)).map((d,i)=>`<div class="glass tilt ${d.on?'glow':''}" data-tog="${d.id}"><span class="shine"></span><div class="row"><div class="ic ${d.type} ${d.on?'on':''}">${svg(d.type)}</div><div style="flex:1"><b>${esc(d.name)}</b><div class="mut" style="font-size:13px">${d.auto?'Diatur '+esc(nm):'Manual'}</div></div>${sw(d.on,`data-tog="${d.id}" aria-label="${esc(d.name)}"`)}</div></div>`).join('');
+ // gadget
+ const onN=S.devs.filter(d=>ACT(d.type)&&d.on).length;
+ $('#devCount').textContent=`${S.devs.length} perangkat`;$('#onCount').innerHTML=(onN?'<span class="dot"></span>':'')+`${onN} nyala`;
+ $('#devs').innerHTML=S.devs.map((d,i)=>`<div class="glass dev tilt ${d.on&&ACT(d.type)?'glow':''}"><span class="shine"></span>
+  <div class="row"><div class="ic ${d.type} ${(d.on&&ACT(d.type))?'on':''}" style="width:52px;height:52px">${svg(d.type,26)}</div><div style="flex:1"><h3>${esc(d.name)}</h3><div class="sub"><span class="dot" style="width:5px;height:5px"></span>${esc(d.room)} · virtual</div></div>
+  <button class="x" data-del="${d.id}" aria-label="Hapus ${esc(d.name)}"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6l1 2h4v2H4V5h4zM6 9h12l-1 12H7z"/></svg></button></div>
+  <div class="ctl">${ACT(d.type)?`<div class="seg" data-seg="${d.id}"><b style="width:calc((100% - 8px)/2);transform:translateX(${d.auto?0:100}%)"></b><button aria-pressed="${d.auto}" data-auto="${d.id}:1">Auto</button><button aria-pressed="${!d.auto}" data-auto="${d.id}:0">Manual</button></div>
+   ${d.auto?`<div class="row mut" style="font-size:13px;gap:8px"><svg class="spin sp" viewBox="0 0 16 16"></svg><span class="shim">${esc(nm)} yang ngatur berdasarkan sensor</span></div>`:`<div class="row"><span style="flex:1;font-weight:500">${d.on?'Menyala':'Mati'}</span>${sw(d.on,`data-tog="${d.id}" aria-label="${esc(d.name)}"`)}</div>`}`
+   :d.type==='cctv'?`<button class="btn" data-cam="${d.id}">Lihat live</button>`:`<span class="pill" style="justify-self:start">Suhu ${t==null?'--':f1(t)}° · ${l==null?'--':Math.round(l)} lux</span>`}</div></div>`).join('')+
+  `<button class="glass add" id="addBtn"><div><div style="font-size:34px;line-height:1">+</div><b>Tambah perangkat virtual</b><div class="mut" style="font-size:13px">Lampu, kipas, AC, plug, CCTV, sensor</div></div></button>`;
+ document.querySelectorAll('.sp').forEach(spinner);
+ // simulator
+ const s=S.sim;$('#sT').value=s.t;$('#sL').value=s.l;$('#sTv').textContent=`${f1(s.t)}°C`;$('#sLv').textContent=`${s.l} lux`;
+ $('#simSw').innerHTML=[['p','Pengguna terdeteksi'],['tf','Sensor suhu error'],['lf','Sensor cahaya error']].map(([k,lb])=>`<div class="srow"><span>${lb}</span>${sw(s[k],`data-sim="${k}" aria-label="${lb}"`)}</div>`).join('');
+ const sc=[['Normal',s.t<=28&&s.l>=300&&s.p&&!s.tf&&!s.lf],['Gerah',s.t>=33&&!s.tf],['Gelap',s.l<=60&&!s.lf],['Rumah kosong',!s.p],['Sensor error',s.tf]];
+ $('#scen').innerHTML=sc.map(([n,on])=>`<button class="chip" aria-pressed="${on}" data-scen="${n}">${n}</button>`).join('');
+ $('#flow').innerHTML=[['Sense',`Suhu ${t==null?'error':f1(t)+'°C'} · cahaya ${l==null?'error':Math.round(l)+' lux'} · ${P.p?'ada orang':'kosong'}`],
+  ['Think',safe?'RB-02: data tidak valid, keputusan terkait ditunda':`RB-04: kipas ≥ ${S.cfg.t}°, AC ≥ ${S.cfg.t+2}° · RB-03: lampu < ${S.cfg.l} lux`],
+  ['Act',S.devs.filter(d=>ACT(d.type)).map(d=>`${d.name.split(' ')[0]} ${d.on?'ON':'off'}`).join(' · ')]]
+  .map(([k,v],i)=>`<div class="row" style="align-items:flex-start"><span class="pill ${i===1&&mode?'inv':''}" style="width:72px;justify-content:center">${k}</span><span class="mut" style="font-size:14px;padding-top:4px">${esc(v)}</span></div>`).join('');
+ // setelan
+ const c=S.cfg;if(document.activeElement!==$('#nameIn'))$('#nameIn').value=nm;
+ $('#cT').value=c.t;$('#cL').value=c.l;$('#cI').value=c.i;$('#cTv').textContent=`${c.t}°C`;$('#cLv').textContent=`${c.l} lux`;$('#cIv').textContent=`${c.i} detik`;
+ if(chatTab===1)renderLog();
+ bindTilt();
+}
+
+/* ───────── kartu miring 3D ───────── */
+function bindTilt(){
+ document.querySelectorAll('.tilt:not([data-b])').forEach(el=>{el.dataset.b=1;
+  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height;
+   el.style.setProperty('--mx',x*100+'%');el.style.setProperty('--my',y*100+'%');el.style.transform=`perspective(900px) rotateX(${(.5-y)*7}deg) rotateY(${(x-.5)*7}deg) scale(1.01)`});
+  el.addEventListener('pointerleave',()=>{el.style.transform=''});
+ });
+}
+
+/* ───────── interaksi ───────── */
+const toast=m=>{const t=$('#toast');t.textContent=m;t.style.opacity=1;t.style.transform='translate(-50%,0)';clearTimeout(toast.h);toast.h=setTimeout(()=>{t.style.opacity=0;t.style.transform='translate(-50%,30px)'},2200)};
+function setDev(id,on,by='Kamu'){const d=S.devs.find(x=>x.id===id);if(!d)return;
+ if(d.auto){d.auto=false;toast(`${d.name} dialihkan ke Manual`)}
+ d.on=on;addLog('MANUAL',`${by} ${on?'menyalakan':'mematikan'} ${d.name}.`,0);save();render()}
+document.addEventListener('click',e=>{
+ const g=e.target.closest('[data-tog]');
+ if(g){const d=S.devs.find(x=>x.id===g.dataset.tog);if(d)setDev(d.id,!d.on);return}
+ const a=e.target.closest('[data-auto]');
+ if(a){const [id,v]=a.dataset.auto.split(':'),d=S.devs.find(x=>x.id===id);d.auto=v==='1';addLog('RB-08',`${d.name} diatur ${d.auto?'otomatis oleh '+S.name:'manual'}.`,0);save();render();if(d.auto)cycle();return}
+ const x=e.target.closest('[data-del]');
+ if(x){const d=S.devs.find(v=>v.id===x.dataset.del);S.devs=S.devs.filter(v=>v!==d);toast(`${d.name} dihapus`);save();render();return}
+ const c=e.target.closest('[data-cam]');
+ if(c){openCam(S.devs.find(v=>v.id===c.dataset.cam));return}
+ const s=e.target.closest('[data-sim]');
+ if(s){S.sim[s.dataset.sim]=!S.sim[s.dataset.sim];save();cycle();return}
+ const sc=e.target.closest('[data-scen]');
+ if(sc){const m={'Normal':{t:26,l:450,p:true,tf:false,lf:false},'Gerah':{t:33,tf:false},'Gelap':{l:40,lf:false},'Rumah kosong':{p:false},'Sensor error':{tf:true}}[sc.dataset.scen];Object.assign(S.sim,m);save();cycle();return}
+ if(e.target.closest('#addBtn')){openAdd();return}
+ const sg=e.target.closest('[data-say]');
+ if(sg){send(sg.dataset.say);return}
+});
+$('#sT').addEventListener('input',e=>{S.sim.t=+e.target.value;$('#sTv').textContent=`${f1(S.sim.t)}°C`});
+$('#sL').addEventListener('input',e=>{S.sim.l=+e.target.value;$('#sLv').textContent=`${S.sim.l} lux`});
+['#sT','#sL'].forEach(k=>$(k).addEventListener('change',()=>{save();cycle()}));
+$('#cT').addEventListener('input',e=>{S.cfg.t=+e.target.value;$('#cTv').textContent=`${S.cfg.t}°C`});
+$('#cL').addEventListener('input',e=>{S.cfg.l=+e.target.value;$('#cLv').textContent=`${S.cfg.l} lux`});
+$('#cI').addEventListener('input',e=>{S.cfg.i=+e.target.value;$('#cIv').textContent=`${S.cfg.i} detik`;restart()});
+['#cT','#cL'].forEach(k=>$(k).addEventListener('change',()=>{save();cycle()}));
+$('#nameSave').addEventListener('click',()=>{const v=$('#nameIn').value.trim();if(v){S.name=v;save();render();toast(`Nama agent: ${v}`)}});
+$('#clrLog').addEventListener('click',()=>{S.log=[];save();render();toast('Riwayat dihapus')});
+$('#resetAll').addEventListener('click',()=>{if(!$('#resetAll').dataset.c){$('#resetAll').dataset.c=1;$('#resetAll').textContent='Ketuk lagi untuk reset';setTimeout(()=>{delete $('#resetAll').dataset.c;$('#resetAll').textContent='Reset semua data'},3000);return}
+ S=DEF();hist={t:[],l:[]};lastSafeKey='';save();greet();cycle();toast('Semua data direset')});
+
+/* tambah perangkat */
+let addType='lamp';
+function openAdd(){$('#addName').value='';addType='lamp';drawTypes();$('#addDlg').showModal()}
+function drawTypes(){$('#addTypes').innerHTML=Object.entries(TYPES).map(([k,v])=>`<button type="button" class="chip" aria-pressed="${k===addType}" data-at="${k}">${v}</button>`).join('')}
+$('#addTypes').addEventListener('click',e=>{const b=e.target.closest('[data-at]');if(b){addType=b.dataset.at;drawTypes()}});
+$('#addCancel').addEventListener('click',()=>$('#addDlg').close());
+$('#addForm').addEventListener('submit',e=>{e.preventDefault();const n=$('#addName').value.trim()||TYPES[addType];
+ S.devs.push({id:'d'+Date.now(),name:n,type:addType,room:'Ruang Keluarga',on:!ACT(addType),auto:ACT(addType)&&addType!=='plug'});$('#addDlg').close();toast(`${n} ditambahkan`);save();render();cycle()});
+
+/* CCTV demo */
+let camRaf=0;
+function openCam(d){$('#camName').textContent=d.name;$('#camDlg').showModal();const cv=$('#cam'),ctx=cv.getContext('2d');
+ const draw=now=>{const W=cv.width,H=cv.height,g=ctx.createLinearGradient(0,0,W,H);g.addColorStop(0,'#0a0a0a');g.addColorStop(.5,'#1d1d1d');g.addColorStop(1,'#0a0a0a');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle='rgba(255,255,255,.05)';for(let x=W/8;x<W;x+=W/8){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke()}
+  ctx.fillStyle='rgba(255,255,255,.18)';ctx.fillRect(W*.18,H*.55,W*.22,H*.35);ctx.fillRect(W*.6,H*.4,W*.25,H*.5);ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(0,H*.88,W,H*.12);
+  for(let i=0;i<500;i++){ctx.fillStyle=`rgba(255,255,255,${Math.random()*.08})`;ctx.fillRect(Math.random()*W,Math.random()*H,2,2)}
+  const y=(now/8)%H,sg=ctx.createLinearGradient(0,y-90,0,y);sg.addColorStop(0,'rgba(255,255,255,0)');sg.addColorStop(1,'rgba(255,255,255,.12)');ctx.fillStyle=sg;ctx.fillRect(0,y-90,W,90);
+  ctx.fillStyle='rgba(255,255,255,.75)';ctx.fillRect(0,y,W,2);
+  ctx.font='600 22px Inter,sans-serif';ctx.fillStyle='#fff';ctx.fillText(`● DEMO  ${d.name.toUpperCase()}`,24,40);ctx.fillText(new Date().toLocaleTimeString('id-ID'),W-140,40);
+  camRaf=requestAnimationFrame(draw)};camRaf=requestAnimationFrame(draw)}
+$('#camClose').addEventListener('click',()=>$('#camDlg').close());
+$('#camDlg').addEventListener('close',()=>cancelAnimationFrame(camRaf));
+
+/* ───────── chat Domi (lokal, tanpa API key) ───────── */
+let chatTab=0;
+$('#chatSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;chatTab=[...$('#chatSeg').querySelectorAll('button')].indexOf(b);
+ $('#chatSeg').querySelectorAll('button').forEach((x,i)=>x.setAttribute('aria-pressed',i===chatTab));$('#chatSeg b').style.transform=`translateX(${chatTab*100}%)`;
+ $('#chatForm').style.display=$('#sug').style.display=chatTab?'none':'';chatTab?renderLog():renderChat()});
+$('#chatSeg b').style.width='calc((100% - 8px)/2)';
+const time=t=>new Date(t).toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'});
+function renderChat(){$('#msgs').innerHTML=S.chat.map(m=>`<div class="b ${m.r}">${esc(m.x)}<small>${time(m.t)}</small></div>`).join('');$('#msgs').scrollTop=1e9}
+function renderLog(){$('#msgs').innerHTML=S.log.length?S.log.map(e=>`<div class="b m log ${e.lv===2?'alert2':''}">${esc(e.text)}<small>${e.rule} · ${new Date(e.t).toLocaleTimeString('id-ID')}</small></div>`).join(''):'<div class="mut shim" style="margin:auto">Menunggu keputusan pertama…</div>';$('#msgs').scrollTop=0}
+const SUG=['Gimana kondisi rumah?','Nyalakan lampu','Matikan semua','Kenapa kipas nyala?','Batas suhu jadi 28','Kamu siapa?'];
+$('#sug').innerHTML=SUG.map(s=>`<button class="chip" data-say="${s}">${s}</button>`).join('');
+function greet(){S.chat=[{r:'m',x:`Halo! Aku ${S.name}, agent rumah pintar Shatterdome. Tanya kondisi rumah, atau suruh aku nyalakan dan matikan perangkat.`,t:Date.now()}];save();if(chatTab===0)renderChat()}
+if(!S.chat.length)greet();
+const KW={lamp:/lampu|lamp/,fan:/kipas|fan/,ac:/\bac\b|pendingin/,plug:/plug|colokan|stop ?kontak|\btv\b/};
+function brain(q){
+ const s=q.toLowerCase(),nm=S.name,t=P.t,l=P.l,devs=S.devs.filter(d=>ACT(d.type));
+ const types=Object.keys(KW).filter(k=>KW[k].test(s)),all=/semua|all/.test(s);
+ const targets=devs.filter(d=>types.includes(d.type)||(all&&!types.length));
+ const on=/nyala|hidup|aktif|\bon\b|turn on/.test(s),off=/mati|padam|\boff\b|turn off/.test(s);
+ const num=(s.match(/(\d+(?:[.,]\d+)?)/)||[])[1];
+ if(/batas|ambang|threshold/.test(s)&&num&&/suhu|kipas|panas|°/.test(s)){const v=Math.max(24,Math.min(38,Math.round(+num.replace(',','.'))));S.cfg.t=v;addLog('RB-08',`Ambang suhu diubah ke ${v}° lewat chat.`,0);setTimeout(cycle,300);return `Siap, kipas sekarang nyala kalau suhu ≥ ${v}°C, dan AC di ≥ ${v+2}°C.`}
+ if(/batas|ambang/.test(s)&&num&&/cahaya|lampu|lux|gelap/.test(s)){const v=Math.max(50,Math.min(800,Math.round(+num/10)*10));S.cfg.l=v;addLog('RB-08',`Ambang cahaya diubah ke ${v} lux lewat chat.`,0);setTimeout(cycle,300);return `Oke, lampu nyala kalau cahaya di bawah ${v} lux dan ada orang.`}
+ if((on||off)&&!/kenapa|mengapa/.test(s)){
+  if(!targets.length)return 'Perangkat mana? Coba sebut lampu, kipas, AC, atau plug. Bisa juga "matikan semua".';
+  targets.forEach(d=>{d.auto=false;d.on=!off;addLog('CHAT',`${nm} ${d.on?'menyalakan':'mematikan'} ${d.name} atas permintaanmu.`,0)});save();setTimeout(render,0);
+  return `${targets.map(d=>d.name).join(', ')} sudah ${!off?'nyala':'mati'}.\nAku pindahkan ke mode Manual supaya tidak kuubah otomatis. Bilang "${types[0]?TYPES[types[0]].toLowerCase():'lampu'} otomatis" kalau mau aku yang atur lagi.`}
+ if(/otomatis|auto/.test(s)){const tg=targets.length?targets:devs;tg.forEach(d=>d.auto=true);addLog('RB-08',`${tg.map(d=>d.name).join(', ')} kembali diatur ${nm}.`,0);setTimeout(cycle,200);return `Oke, ${tg.map(d=>d.name).join(', ')} sekarang aku yang atur berdasarkan sensor.`}
+ if(/kenapa|mengapa|alasan/.test(s)){const lg=S.log.find(e=>(!types.length||types.some(k=>KW[k].test(e.text.toLowerCase())))&&e.lv<2);return lg?`Karena ${lg.text.charAt(0).toLowerCase()+lg.text.slice(1)} (aturan ${lg.rule}).`:'Belum ada keputusan terkait itu. Coba geser slider suhu atau cahaya dulu.'}
+ if(/kondisi|keadaan|status|gimana rumah|laporan/.test(s)){
+  const st=devs.map(d=>`${d.name}: ${d.on?'nyala':'mati'}${d.auto?'':' (manual)'}`).join('\n');
+  return `Suhu ${t==null?'tidak terbaca':f1(t)+'°C'}, cahaya ${l==null?'tidak terbaca':Math.round(l)+' lux'}, ${P.p?'ada orang di rumah':'rumah kosong'}.${safe?' Ada sensor bermasalah, jadi aku di mode aman.':''}\n\n${st}`}
+ if(/suhu|panas|gerah|dingin|derajat/.test(s))return t==null?'Sensor suhu lagi error, jadi aku tahan keputusan kipas dan AC (RB-02).':`Suhu sekarang ${f1(t)}°C. ${t>=S.cfg.t?'Lumayan gerah, kipas aku nyalakan.':'Masih nyaman.'} Batas kipas ${S.cfg.t}°C.`;
+ if(/cahaya|gelap|terang|lux/.test(s))return l==null?'Sensor cahaya lagi error, keputusan lampu aku tunda.':`Cahaya ${Math.round(l)} lux, ${l<S.cfg.l?'termasuk gelap':'cukup terang'}. Lampu nyala di bawah ${S.cfg.l} lux kalau ada orang.`;
+ if(/orang|kehadiran|siapa di rumah|kosong/.test(s))return P.p?'Sensor PIR mendeteksi ada orang di rumah.':'Rumah lagi kosong, jadi lampu dan AC aku matikan biar hemat.';
+ if(/aturan|rule|rb-?\d|cara kerja|gimana kamu/.test(s))return `Aku reflex agent: Sense → Think → Act tiap ${S.cfg.i} detik.\n• RB-02: data sensor tidak valid → keputusan ditunda (mode aman)\n• RB-03: lampu nyala kalau gelap (< ${S.cfg.l} lux) dan ada orang\n• RB-04: kipas nyala ≥ ${S.cfg.t}°C, AC ≥ ${S.cfg.t+2}°C kalau ada orang\n• RB-08: perangkat Manual tidak aku ubah`;
+ if(/siapa|kamu apa|nama/.test(s))return `Aku ${nm}, intelligent agent Shatterdome buatan kelompok SHATTERDOME (UBHARA Jaya). Aku memantau suhu, cahaya, dan kehadiran, lalu mengatur lampu, kipas, dan AC sendiri.`;
+ if(/halo|hai|hi\b|hello|pagi|siang|sore|malam/.test(s))return `Hai! ${nm} di sini. Mau cek kondisi rumah atau nyalakan sesuatu?`;
+ if(/makasih|terima kasih|thanks/.test(s))return 'Sama-sama! Senang bisa bantu.';
+ if(/download|apk|android|install/.test(s))return 'Aplikasi Android-nya bisa di-download di tab Tentang. Scan QR-nya, lalu install (Android 10+).';
+ return `Aku belum paham itu. Coba: "kondisi rumah", "nyalakan kipas", "matikan semua", "kenapa lampu nyala", atau "batas suhu jadi 28".`;
+}
+let busy=false;
+function send(q){q=q.trim();if(!q||busy)return;if(chatTab){$('#chatSeg button').click()}
+ S.chat.push({r:'u',x:q,t:Date.now()});S.chat=S.chat.slice(-60);renderChat();busy=true;lastActAt=Date.now();
+ const th=document.createElement('div');th.className='b m';th.innerHTML=`<span class="row" style="gap:8px"><svg class="spin" viewBox="0 0 16 16"></svg><span class="shim">${esc(S.name)} lagi mikir…</span></span>`;$('#msgs').append(th);spinner(th.querySelector('svg'));$('#msgs').scrollTop=1e9;
+ setTimeout(()=>{const a=brain(q);S.chat.push({r:'m',x:a,t:Date.now()});save();busy=false;renderChat();render()},650+Math.random()*500)}
+$('#chatForm').addEventListener('submit',e=>{e.preventDefault();send($('#chatIn').value);$('#chatIn').value=''});
+
+/* ───────── navigasi (hash) ───────── */
+const VIEWS=['home','gadget','domi','setelan','tentang'];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'home';
+ VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
+ const links=[...document.querySelectorAll('#tabs a')];links.forEach(a=>a.toggleAttribute('aria-current',false));
+ const cur=links.find(a=>a.getAttribute('href')==='#'+v);cur.setAttribute('aria-current','page');
+ const ind=$('#tabs i');ind.style.left=cur.offsetLeft+'px';ind.style.width=cur.offsetWidth+'px';
+ document.querySelectorAll('#v-'+v+' .reveal').forEach(el=>{el.style.animation='none';el.offsetWidth;el.style.animation=''});
+ window.scrollTo({top:0});if(v==='domi')chatTab?renderLog():renderChat()}
+addEventListener('hashchange',route);addEventListener('resize',()=>{const c=document.querySelector('#tabs a[aria-current]');if(c){$('#tabs i').style.left=c.offsetLeft+'px';$('#tabs i').style.width=c.offsetWidth+'px'}});
+
+/* ───────── mulai ───────── */
+orb($('#orb'));orb($('#mini'),{pts:70,mini:true});orb($('#orb2'),{pts:110,mini:true});
+spinner($('#spinA'));spinner($('#spinB'));
+let timer;function restart(){clearInterval(timer);timer=setInterval(cycle,S.cfg.i*1000)}
+route();cycle();restart();
+}
+</script>
+</body>
+</html>
